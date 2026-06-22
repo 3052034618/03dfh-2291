@@ -54,15 +54,15 @@ export default function RefundCalculate() {
 
   const hasSelected = Object.keys(selectedItems).length > 0;
 
-  const handleSubmit = () => {
-    if (!order || !refundReason) return;
+  const handleViewScripts = () => {
+    if (!order) return;
     const refundId = 'r_' + Date.now();
     addRefundRequest({
       id: refundId,
       orderId: order.id,
       customerId: order.customerId,
       consultantId: 'u1',
-      reason: refundReason === '其他' ? otherReason : refundReason,
+      reason: refundReason ? (refundReason === '其他' ? otherReason : refundReason) : '查看话术',
       reasonDetail,
       refundItems: calculation.refundItems,
       refundAmount: calculation.totalRefund,
@@ -70,15 +70,17 @@ export default function RefundCalculate() {
       couponDeduction: calculation.couponDeduction,
       giftDeduction: calculation.giftDeduction,
       pointsImpact: calculation.pointsImpact,
-      status: 'pending_approval',
+      deductionDetails: calculation.deductionDetails,
+      status: 'draft',
       createdAt: new Date().toISOString(),
       transferSuggestion: calculation.transferSuggestions,
+      isScriptOnly: true,
     });
-    navigate(`/refund/sign/${refundId}`);
+    navigate(`/refund/scripts/${refundId}`);
   };
 
-  const handleViewScripts = () => {
-    if (!order || !refundReason) return;
+  const handleSubmit = () => {
+    if (!order || !refundReason || !calculation.validRefund) return;
     const refundId = 'r_' + Date.now();
     addRefundRequest({
       id: refundId,
@@ -93,11 +95,12 @@ export default function RefundCalculate() {
       couponDeduction: calculation.couponDeduction,
       giftDeduction: calculation.giftDeduction,
       pointsImpact: calculation.pointsImpact,
+      deductionDetails: calculation.deductionDetails,
       status: 'draft',
       createdAt: new Date().toISOString(),
       transferSuggestion: calculation.transferSuggestions,
     });
-    navigate(`/refund/scripts/${refundId}`);
+    navigate(`/refund/sign/${refundId}`);
   };
 
   return (
@@ -117,8 +120,13 @@ export default function RefundCalculate() {
 
       <div className="px-4 pt-4">
         <h2 className="font-serif text-champagne-800 text-base mb-3">选择退项项目</h2>
+        {items.filter(i => i.totalSessions - i.usedSessions > 0).length === 0 && (
+          <div className="py-8 text-center text-sm text-champagne-400">
+            该订单所有项目均已完成，无剩余可退项目
+          </div>
+        )}
         <div className="space-y-3">
-          {items.map(item => {
+          {items.filter(i => i.totalSessions - i.usedSessions > 0).map(item => {
             const isSelected = selectedItems[item.id] !== undefined;
             const remaining = item.totalSessions - item.usedSessions;
             return (
@@ -277,6 +285,36 @@ export default function RefundCalculate() {
                   <span className="text-coral-300 font-medium">{calculation.pointsImpact}</span>
                 </div>
 
+                {calculation.deductionDetails.length > 0 && (
+                  <>
+                    <div className="h-px bg-champagne-600/30 pt-1" />
+                    <span className="text-champagne-300 text-xs">扣回明细</span>
+                    <div className="space-y-2">
+                      {calculation.deductionDetails.map((d, i) => (
+                        <div key={i} className="bg-champagne-900/40 rounded-xl px-3 py-2.5">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`inline-block w-1.5 h-1.5 rounded-full ${d.type === 'gift' ? 'bg-coral-400' : 'bg-champagne-400'}`} />
+                              <span className="text-champagne-200 text-sm font-medium">{d.itemName}</span>
+                            </div>
+                            <span className="text-coral-300 text-sm font-medium">-{formatCurrency(d.deductionAmount)}</span>
+                          </div>
+                          <p className="text-champagne-400 text-xs mt-1 leading-relaxed">{d.basis}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {!calculation.validRefund && hasSelected && (
+                  <div className="bg-coral-500/20 rounded-xl px-3 py-2.5 border border-coral-500/30">
+                    <p className="text-coral-300 text-xs flex items-start gap-1.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>当前选择无有效可退金额，请检查是否只选择了赠品项目或扣回已超过退款额</span>
+                    </p>
+                  </div>
+                )}
+
                 {calculation.transferSuggestions.length > 0 && (
                   <>
                     <div className="h-px bg-champagne-600/30 pt-1" />
@@ -311,11 +349,11 @@ export default function RefundCalculate() {
               </button>
               <button
                 className={`flex-1 py-3 rounded-2xl text-sm font-medium flex items-center justify-center gap-1 transition-all ${
-                  refundReason
+                  refundReason && calculation.validRefund
                     ? 'bg-champagne-400 text-champagne-900 active:bg-champagne-300'
                     : 'bg-champagne-600 text-champagne-400 cursor-not-allowed'
                 }`}
-                disabled={!refundReason}
+                disabled={!refundReason || !calculation.validRefund}
                 onClick={handleSubmit}
               >
                 提交审批

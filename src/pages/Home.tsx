@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { useNavigate } from 'react-router-dom';
 import { QrCode, Search, Calculator, ClipboardCheck, Bell, ChevronRight, Clock } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/utils/calculator';
+import ScanModal from '@/components/ScanModal';
 import type { RefundRequest } from '@/types';
 
 const roleLabels: Record<string, string> = {
@@ -55,6 +57,7 @@ function getStatusColor(status: RefundRequest['status']): string {
 
 export default function Home() {
   const navigate = useNavigate();
+  const [scanOpen, setScanOpen] = useState(false);
   const currentUser = useStore(s => s.currentUser);
   const refundRequests = useStore(s => s.refundRequests);
   const approvals = useStore(s => s.approvals);
@@ -65,6 +68,7 @@ export default function Home() {
     .filter(r => isThisMonth(r.createdAt))
     .reduce((sum, r) => sum + r.refundAmount, 0);
   const recentRequests = [...refundRequests]
+    .filter(r => !r.isScriptOnly)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 3);
 
@@ -93,7 +97,7 @@ export default function Home() {
 
       <div className="px-5 -mt-10">
         <button
-          onClick={() => navigate('/customer/search')}
+          onClick={() => setScanOpen(true)}
           className="w-full flex flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-br from-champagne-500 to-champagne-700 py-8 shadow-gold transition-all duration-300 active:scale-[0.98] hover:shadow-card-hover"
         >
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
@@ -185,6 +189,7 @@ export default function Home() {
           ))}
         </div>
       </div>
+      <ScanModal isOpen={scanOpen} onClose={() => setScanOpen(false)} />
     </div>
   );
 }

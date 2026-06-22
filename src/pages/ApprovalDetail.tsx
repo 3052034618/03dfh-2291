@@ -100,7 +100,7 @@ export default function ApprovalDetail() {
             </div>
             <div className="flex justify-between">
               <span className="text-sm text-champagne-500">积分影响</span>
-              <span className="text-sm text-coral-500">{formatCurrency(refundRequest.pointsImpact)}</span>
+              <span className="text-sm text-coral-500">{refundRequest.pointsImpact} 分</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-champagne-200">
               <span className="text-sm font-medium text-champagne-600">扣费合计</span>
@@ -109,6 +109,27 @@ export default function ApprovalDetail() {
               </span>
             </div>
           </div>
+
+          {refundRequest.deductionDetails && refundRequest.deductionDetails.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-champagne-100">
+              <h3 className="text-sm font-medium text-champagne-600 mb-3">扣回明细依据</h3>
+              <div className="space-y-2">
+                {refundRequest.deductionDetails.map((d, i) => (
+                  <div key={i} className="bg-coral-50 rounded-xl px-3 py-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${d.type === 'gift' ? 'bg-coral-400' : 'bg-champagne-400'}`} />
+                        <span className="text-sm font-medium text-champagne-800">{d.itemName}</span>
+                        <span className="text-xs text-champagne-400">×{d.refundSessions}次</span>
+                      </div>
+                      <span className="text-sm font-medium text-coral-500">-{formatCurrency(d.deductionAmount)}</span>
+                    </div>
+                    <p className="text-xs text-champagne-500 mt-1 leading-relaxed">{d.basis}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl bg-white p-4 shadow-card border border-champagne-100">

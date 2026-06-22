@@ -63,6 +63,10 @@ export const mockRefundRequests: RefundRequest[] = [
     couponDeduction: 1600,
     giftDeduction: 1800,
     pointsImpact: -2400,
+    deductionDetails: [
+      { itemName: '小气泡清洁', refundSessions: 6, unitPrice: 300, deductionAmount: 1800, type: 'gift', basis: '赠品小气泡清洁市场价300元/次，未使用6次需按市场价扣回' },
+      { itemName: '满20000减2000', refundSessions: 1, unitPrice: 2000, deductionAmount: 1600, type: 'coupon', basis: '订单使用了"满20000减2000"优惠2000元，按退款比例扣回80%' },
+    ],
     status: 'pending_approval',
     createdAt: '2026-06-22T10:30:00',
     transferSuggestion: [
@@ -83,7 +87,8 @@ export const mockRefundRequests: RefundRequest[] = [
     couponDeduction: 0,
     giftDeduction: 0,
     pointsImpact: 0,
-    status: 'approved',
+    deductionDetails: [],
+    status: 'processing',
     createdAt: '2026-06-21T14:00:00',
   },
   {
@@ -101,6 +106,9 @@ export const mockRefundRequests: RefundRequest[] = [
     couponDeduction: 1260,
     giftDeduction: 0,
     pointsImpact: -1500,
+    deductionDetails: [
+      { itemName: '新客8折券', refundSessions: 1, unitPrice: 3160, deductionAmount: 1260, type: 'coupon', basis: '订单使用了"新客8折券"优惠3160元，按退款比例扣回40%' },
+    ],
     status: 'completed',
     createdAt: '2026-06-20T09:15:00',
   },

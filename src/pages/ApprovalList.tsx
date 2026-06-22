@@ -33,9 +33,11 @@ export default function ApprovalList() {
   const customers = useStore(s => s.customers);
   const [activeTab, setActiveTab] = useState<TabType>('pending');
 
-  const filteredApprovals = approvals.filter(a =>
-    activeTab === 'pending' ? a.result === 'pending' : a.result !== 'pending'
-  );
+  const filteredApprovals = approvals.filter(a => {
+    if (activeTab === 'pending' ? a.result !== 'pending' : a.result === 'pending') return false;
+    const req = refundRequests.find(r => r.id === a.refundRequestId);
+    return req && !req.isScriptOnly;
+  });
 
   return (
     <div className="min-h-screen bg-champagne-50">

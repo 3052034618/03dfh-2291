@@ -1,6 +1,6 @@
 import { useStore } from '@/store/useStore'
 import { useNavigate, useParams } from 'react-router-dom'
-import { RotateCcw, Camera, Check } from 'lucide-react'
+import { RotateCcw, Camera, Check, AlertCircle } from 'lucide-react'
 import SignatureCanvas from 'react-signature-canvas'
 import { formatCurrency } from '@/utils/calculator'
 import { useRef, useState } from 'react'
@@ -8,7 +8,7 @@ import { useRef, useState } from 'react'
 export default function RefundSign() {
   const { refundId } = useParams<{ refundId: string }>()
   const navigate = useNavigate()
-  const { refundRequests, getCustomerById, updateRefundRequest } = useStore()
+  const { refundRequests, getCustomerById, updateRefundRequest, submitForApproval } = useStore()
   const sigCanvas = useRef<SignatureCanvas>(null)
   const [isSigned, setIsSigned] = useState(false)
   const [photos, setPhotos] = useState<string[]>([])
@@ -44,8 +44,8 @@ export default function RefundSign() {
     updateRefundRequest(refund.id, {
       signatureDataUrl,
       photos,
-      status: 'pending_approval',
     })
+    submitForApproval(refund.id)
     navigate('/progress')
   }
 
@@ -75,6 +75,27 @@ export default function RefundSign() {
                   <span className="text-sm text-gray-700">{item.itemName}</span>
                   <span className="text-sm text-gray-500">×{item.refundSessions}次</span>
                   <span className="text-sm font-medium text-coral-400">-{formatCurrency(item.refundAmount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {refund.deductionDetails && refund.deductionDetails.length > 0 && (
+            <div className="border-t border-champagne-100 pt-3">
+              <p className="text-xs text-coral-500 mb-2 flex items-center gap-1">
+                <AlertCircle size={12} />
+                扣回明细
+              </p>
+              {refund.deductionDetails.map((d, i) => (
+                <div key={i} className="bg-coral-50 rounded-xl px-3 py-2.5 mb-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full ${d.type === 'gift' ? 'bg-coral-400' : 'bg-champagne-400'}`} />
+                      <span className="text-sm text-gray-700 font-medium">{d.itemName}</span>
+                    </div>
+                    <span className="text-sm font-medium text-coral-500">-{formatCurrency(d.deductionAmount)}</span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{d.basis}</p>
                 </div>
               ))}
             </div>

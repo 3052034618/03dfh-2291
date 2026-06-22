@@ -1,4 +1,11 @@
-import type { OrderItem, Coupon, RefundItem, TransferSuggestion } from '@/types';
+import type { OrderItem, Coupon, RefundItem, TransferSuggestion, DeductionDetail } from '@/types';
+
+export const GIFT_MARKET_PRICES: Record<string, number> = {
+  '小气泡清洁': 380,
+  '水光针体验': 580,
+  '敷麻体验': 200,
+  '光子嫩肤体验': 380,
+};
 
 export function calculateRefund(
   selectedItems: { item: OrderItem; refundSessions: number }[],
@@ -11,14 +18,27 @@ export function calculateRefund(
   totalDeduction: number;
   pointsImpact: number;
   transferSuggestions: TransferSuggestion[];
+  deductionDetails: DeductionDetail[];
+  validRefund: boolean;
 } {
   const refundItems: RefundItem[] = [];
+  const deductionDetails: DeductionDetail[] = [];
   let totalRefund = 0;
   let giftDeduction = 0;
 
   for (const { item, refundSessions } of selectedItems) {
     if (item.isGift) {
-      giftDeduction += item.unitPrice * refundSessions;
+      const marketPrice = GIFT_MARKET_PRICES[item.itemName] || Math.round(item.unitPrice * 0.8) || 300;
+      const deductionAmount = marketPrice * refundSessions;
+      giftDeduction += deductionAmount;
+      deductionDetails.push({
+        itemName: item.itemName,
+        refundSessions,
+        unitPrice: marketPrice,
+        deductionAmount,
+        type: 'gift',
+        basis: `赠品${item.itemName}市场价${marketPrice}元/次，未使用${refundSessions}次需按市场价扣回`,
+      });
       continue;
     }
     const refundAmount = item.unitPrice * refundSessions;
@@ -31,16 +51,29 @@ export function calculateRefund(
     totalRefund += refundAmount;
   }
 
+  const nonGiftItemsTotal = refundItems.reduce((sum, r) => sum + r.refundAmount, 0);
   const couponDeduction = coupons
     .filter(c => c.deducted)
     .reduce((sum, c) => {
-      const ratio = Math.min(totalRefund / (totalRefund + giftDeduction + 1), 1);
-      return sum + Math.round(c.amount * ratio);
+      const ratio = nonGiftItemsTotal > 0 ? Math.min(totalRefund / (nonGiftItemsTotal + giftDeduction + 1), 1) : 0;
+      const deduction = Math.round(c.amount * ratio);
+      if (deduction > 0) {
+        deductionDetails.push({
+          itemName: c.couponName,
+          refundSessions: 1,
+          unitPrice: c.amount,
+          deductionAmount: deduction,
+          type: 'coupon',
+          basis: `订单使用了"${c.couponName}"优惠${c.amount}元，按退款比例扣回${Math.round(ratio * 100)}%`,
+        });
+      }
+      return sum + deduction;
     }, 0);
 
   const totalDeduction = couponDeduction + giftDeduction;
   const finalRefund = Math.max(totalRefund - totalDeduction, 0);
   const pointsImpact = -Math.round(finalRefund * 0.2);
+  const validRefund = refundItems.length > 0 && finalRefund > 0;
 
   const transferSuggestions = generateTransferSuggestions(finalRefund);
 
@@ -52,6 +85,8 @@ export function calculateRefund(
     totalDeduction,
     pointsImpact,
     transferSuggestions,
+    deductionDetails,
+    validRefund,
   };
 }
 

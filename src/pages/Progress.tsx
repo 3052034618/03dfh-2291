@@ -1,5 +1,5 @@
 import { useStore } from '@/store/useStore'
-import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2, ArrowRight, AlertCircle } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/utils/calculator'
 import { useState } from 'react'
 
@@ -13,12 +13,26 @@ const statusConfig: Record<string, { label: string; bg: string; text: string; do
 }
 
 export default function Progress() {
-  const { refundRequests, getCustomerById, getRefundProgress } = useStore()
+  const { refundRequests, getCustomerById, getRefundProgress, currentUser, advanceProgress } = useStore()
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [processingId, setProcessingId] = useState<string | null>(null)
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => (prev === id ? null : id))
   }
+
+  const handleAdvance = async (refundId: string) => {
+    setProcessingId(refundId)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    advanceProgress(refundId)
+    setProcessingId(null)
+  }
+
+  const isFinance = currentUser?.role === 'finance'
+
+  const visibleRefunds = refundRequests.filter(r => !r.isScriptOnly).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  )
 
   const getNodeIcon = (status: 'completed' | 'current' | 'pending') => {
     switch (status) {
@@ -55,7 +69,18 @@ export default function Progress() {
       </div>
 
       <div className="px-4 space-y-3 pb-8">
-        {refundRequests.map(refund => {
+        {isFinance && (
+          <div className="bg-gradient-to-r from-champagne-100 to-rose-100 rounded-2xl p-4 shadow-card">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-champagne-600 flex-shrink-0" />
+              <p className="text-sm text-champagne-700">
+                财务账号可点击节点旁的<span className="font-semibold">推进按钮</span>更新处理状态
+              </p>
+            </div>
+          </div>
+        )}
+
+        {visibleRefunds.map(refund => {
           const customer = getCustomerById(refund.customerId)
           const config = statusConfig[refund.status] || statusConfig.draft
           const isExpanded = expandedId === refund.id
@@ -110,17 +135,32 @@ export default function Progress() {
                         </div>
                         <div className="flex-1 pb-4">
                           <div className="flex items-center justify-between">
-                            <span
-                              className={`text-sm font-medium ${
-                                node.status === 'completed'
-                                  ? 'text-mint-500'
-                                  : node.status === 'current'
-                                  ? 'text-champagne-700'
-                                  : 'text-gray-400'
-                              }`}
-                            >
-                              {node.nodeName}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-sm font-medium ${
+                                  node.status === 'completed'
+                                    ? 'text-mint-500'
+                                    : node.status === 'current'
+                                    ? 'text-champagne-700'
+                                    : 'text-gray-400'
+                                }`}
+                              >
+                                {node.nodeName}
+                              </span>
+                              {isFinance && node.status === 'current' && index >= 2 && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleAdvance(refund.id)
+                                  }}
+                                  disabled={processingId === refund.id}
+                                  className="flex items-center gap-1 px-2 py-1 bg-champagne-500 text-white text-xs rounded-full active:bg-champagne-600 transition-colors disabled:opacity-50"
+                                >
+                                  {processingId === refund.id ? '处理中...' : '推进'}
+                                  <ArrowRight size={12} />
+                                </button>
+                              )}
+                            </div>
                             {node.timestamp && (
                               <span className="text-xs text-gray-400">
                                 {formatDate(node.timestamp)}
@@ -146,7 +186,7 @@ export default function Progress() {
           )
         })}
 
-        {refundRequests.length === 0 && (
+        {visibleRefunds.length === 0 && (
           <div className="text-center py-16 text-gray-400 text-sm">
             暂无退款申请
           </div>

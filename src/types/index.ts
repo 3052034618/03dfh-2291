@@ -42,6 +42,15 @@ export interface RefundItem {
   itemName: string;
 }
 
+export interface DeductionDetail {
+  itemName: string;
+  refundSessions: number;
+  unitPrice: number;
+  deductionAmount: number;
+  type: 'coupon' | 'gift';
+  basis: string;
+}
+
 export interface RefundRequest {
   id: string;
   orderId: string;
@@ -55,11 +64,13 @@ export interface RefundRequest {
   couponDeduction: number;
   giftDeduction: number;
   pointsImpact: number;
+  deductionDetails: DeductionDetail[];
   status: 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'processing' | 'completed';
   createdAt: string;
   signatureDataUrl?: string;
   photos?: string[];
   transferSuggestion?: TransferSuggestion[];
+  isScriptOnly?: boolean;
 }
 
 export interface TransferSuggestion {

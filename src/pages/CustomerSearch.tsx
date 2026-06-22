@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, QrCode } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { formatCurrency } from '@/utils/calculator';
+import ScanModal from '@/components/ScanModal';
 import type { Customer } from '@/types';
 
 const levelConfig: Record<string, string> = {
@@ -46,6 +47,7 @@ export default function CustomerSearch() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Customer[]>([]);
   const [searched, setSearched] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const { searchCustomers } = useStore();
   const navigate = useNavigate();
 
@@ -81,7 +83,10 @@ export default function CustomerSearch() {
           >
             搜索
           </button>
-          <button className="w-10 h-10 flex items-center justify-center text-champagne-500">
+          <button
+            onClick={() => setScanOpen(true)}
+            className="w-10 h-10 flex items-center justify-center text-champagne-500 active:bg-champagne-100 rounded-full transition-colors"
+          >
             <QrCode className="w-5 h-5" />
           </button>
         </div>
@@ -116,6 +121,7 @@ export default function CustomerSearch() {
           </div>
         )}
       </div>
+      <ScanModal isOpen={scanOpen} onClose={() => setScanOpen(false)} />
     </div>
   );
 }

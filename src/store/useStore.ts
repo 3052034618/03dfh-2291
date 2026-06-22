@@ -21,9 +21,12 @@ interface AppState {
   getOrderById: (id: string) => Order | undefined;
   addRefundRequest: (request: RefundRequest) => void;
   updateRefundRequest: (id: string, updates: Partial<RefundRequest>) => void;
+  submitForApproval: (refundId: string) => void;
   approveRefund: (refundId: string, approved: boolean, comment: string) => void;
+  advanceProgress: (refundId: string) => void;
   getRefundProgress: (refundId: string) => ProgressNode[];
   searchCustomers: (query: string) => Customer[];
+  simulateScanQr: () => { type: 'customer'; id: string } | { type: 'order'; id: string } | null;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -72,24 +75,36 @@ export const useStore = create<AppState>((set, get) => ({
   addRefundRequest: (request: RefundRequest) => {
     set(state => ({
       refundRequests: [...state.refundRequests, request],
-      progressNodes: {
-        ...state.progressNodes,
-        [request.id]: [
-          { id: `p_${request.id}_1`, refundRequestId: request.id, nodeName: '提交申请', status: 'completed', timestamp: new Date().toISOString(), remark: `咨询师${state.currentUser?.name || ''}提交` },
-          { id: `p_${request.id}_2`, refundRequestId: request.id, nodeName: '主管审批', status: 'current', remark: '等待主管审批' },
-          { id: `p_${request.id}_3`, refundRequestId: request.id, nodeName: '财务处理', status: 'pending' },
-          { id: `p_${request.id}_4`, refundRequestId: request.id, nodeName: '退款到账', status: 'pending' },
-        ],
-      },
-      approvals: [...state.approvals, {
-        id: `a_${request.id}`,
-        refundRequestId: request.id,
-        supervisorId: 'u2',
-        supervisorName: '李芳',
-        result: 'pending',
-        comment: '',
-      }],
     }));
+  },
+
+  submitForApproval: (refundId: string) => {
+    set(state => {
+      const request = state.refundRequests.find(r => r.id === refundId);
+      if (!request || request.isScriptOnly) return {};
+      return {
+        refundRequests: state.refundRequests.map(r =>
+          r.id === refundId ? { ...r, status: 'pending_approval' } : r
+        ),
+        progressNodes: {
+          ...state.progressNodes,
+          [refundId]: [
+            { id: `p_${refundId}_1`, refundRequestId: refundId, nodeName: '提交申请', status: 'completed', timestamp: new Date().toISOString(), remark: `咨询师${state.currentUser?.name || ''}提交` },
+            { id: `p_${refundId}_2`, refundRequestId: refundId, nodeName: '主管审批', status: 'current', remark: '等待主管审批' },
+            { id: `p_${refundId}_3`, refundRequestId: refundId, nodeName: '财务处理', status: 'pending' },
+            { id: `p_${refundId}_4`, refundRequestId: refundId, nodeName: '退款到账', status: 'pending' },
+          ],
+        },
+        approvals: [...state.approvals, {
+          id: `a_${refundId}`,
+          refundRequestId: refundId,
+          supervisorId: 'u2',
+          supervisorName: '李芳',
+          result: 'pending',
+          comment: '',
+        }],
+      };
+    });
   },
 
   updateRefundRequest: (id: string, updates: Partial<RefundRequest>) => {
@@ -109,19 +124,75 @@ export const useStore = create<AppState>((set, get) => ({
       ),
       refundRequests: state.refundRequests.map(r =>
         r.id === refundId
-          ? { ...r, status: approved ? 'approved' : 'rejected' }
+          ? { ...r, status: approved ? 'processing' : 'rejected' }
           : r
       ),
       progressNodes: {
         ...state.progressNodes,
         [refundId]: (state.progressNodes[refundId] || []).map((n, i) => {
-          if (i === 0) return { ...n, status: 'completed' as const };
-          if (i === 1) return { ...n, status: approved ? 'completed' as const : 'completed' as const, timestamp: new Date().toISOString(), remark: approved ? '主管已通过' : '主管已驳回' };
-          if (i === 2 && approved) return { ...n, status: 'current' as const };
+          if (i === 1) return { ...n, status: 'completed' as const, timestamp: new Date().toISOString(), remark: approved ? '主管已通过' : '主管已驳回' };
+          if (i === 2 && approved) return { ...n, status: 'current' as const, remark: '等待财务处理' };
           return n;
         }),
       },
     }));
+  },
+
+  advanceProgress: (refundId: string) => {
+    set(state => {
+      const currentUser = state.currentUser;
+      if (!currentUser || currentUser.role !== 'finance') return {};
+
+      const nodes = state.progressNodes[refundId] || [];
+      const currentIndex = nodes.findIndex(n => n.status === 'current');
+      if (currentIndex < 0 || currentIndex >= nodes.length - 1) return {};
+
+      const now = new Date().toISOString();
+      const updatedNodes = nodes.map((n, i) => {
+        if (i === currentIndex) {
+          let remark = '';
+          if (i === 2) remark = `财务${currentUser.name}已处理`;
+          if (i === 3) remark = '退款已退回原支付账户';
+          return { ...n, status: 'completed' as const, timestamp: now, remark };
+        }
+        if (i === currentIndex + 1) {
+          let remark = '';
+          if (i === 3) remark = '正在处理退款到账';
+          return { ...n, status: 'current' as const, remark };
+        }
+        return n;
+      });
+
+      const isLast = currentIndex === nodes.length - 2;
+      return {
+        progressNodes: {
+          ...state.progressNodes,
+          [refundId]: updatedNodes,
+        },
+        refundRequests: state.refundRequests.map(r =>
+          r.id === refundId
+            ? { ...r, status: isLast ? 'completed' : 'processing' }
+            : r
+        ),
+      };
+    });
+  },
+
+  simulateScanQr: () => {
+    const state = get();
+    const rand = Math.random();
+    if (rand < 0.5) {
+      const customers = state.customers;
+      const randomCustomer = customers[Math.floor(Math.random() * customers.length)];
+      return { type: 'customer' as const, id: randomCustomer.id };
+    } else {
+      const orders = state.orders.filter(o => o.status === 'active');
+      if (orders.length > 0) {
+        const randomOrder = orders[Math.floor(Math.random() * orders.length)];
+        return { type: 'order' as const, id: randomOrder.id };
+      }
+      return null;
+    }
   },
 
   getRefundProgress: (refundId: string) => {
