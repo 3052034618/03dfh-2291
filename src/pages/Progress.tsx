@@ -1,7 +1,7 @@
 import { useStore } from '@/store/useStore'
-import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2, ArrowRight, AlertCircle, MessageSquare } from 'lucide-react'
+import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2, ArrowRight, AlertCircle, MessageSquare, Camera, X, Image as ImageIcon } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/utils/calculator'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 const statusConfig: Record<string, { label: string; bg: string; text: string; dot: string }> = {
   draft: { label: '草稿', bg: 'bg-gray-100', text: 'text-gray-500', dot: 'bg-gray-400' },
@@ -18,18 +18,38 @@ export default function Progress() {
   const [processingId, setProcessingId] = useState<string | null>(null)
   const [financeRemark, setFinanceRemark] = useState('')
   const [showRemarkInput, setShowRemarkInput] = useState<string | null>(null)
+  const [voucherPreview, setVoucherPreview] = useState<string>('')
+  const [previewImage, setPreviewImage] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => (prev === id ? null : id))
     setShowRemarkInput(null)
     setFinanceRemark('')
+    setVoucherPreview('')
+  }
+
+  const handleVoucherSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setVoucherPreview(reader.result as string)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const clearVoucherPreview = () => {
+    setVoucherPreview('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleAdvance = (refundId: string) => {
-    advanceProgress(refundId, financeRemark)
+    advanceProgress(refundId, financeRemark, voucherPreview || undefined)
     setProcessingId(null)
     setShowRemarkInput(null)
     setFinanceRemark('')
+    setVoucherPreview('')
   }
 
   const isFinance = currentUser?.role === 'finance'
@@ -78,7 +98,7 @@ export default function Progress() {
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-champagne-600 flex-shrink-0" />
               <p className="text-sm text-champagne-700">
-                财务账号可点击<span className="font-semibold">推进</span>按钮更新处理状态，可填写备注
+                财务账号可点击<span className="font-semibold">推进</span>按钮更新处理状态，可填写备注并上传凭证
               </p>
             </div>
           </div>
@@ -156,6 +176,8 @@ export default function Progress() {
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setShowRemarkInput(showRemarkInput === node.id ? null : node.id)
+                                    setFinanceRemark('')
+                                    setVoucherPreview('')
                                   }}
                                   className="flex items-center gap-1 px-2 py-1 bg-champagne-500 text-white text-xs rounded-full active:bg-champagne-600 transition-colors"
                                 >
@@ -185,6 +207,20 @@ export default function Progress() {
                               <p className="text-xs text-champagne-700 leading-relaxed">{node.financeRemark}</p>
                             </div>
                           )}
+                          {node.voucherImage && (
+                            <div className="mt-1.5 flex items-start gap-1.5 bg-mint-50 rounded-lg px-2.5 py-1.5">
+                              <ImageIcon className="w-3 h-3 text-mint-500 mt-0.5 shrink-0" />
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setPreviewImage(node.voucherImage || null)
+                                }}
+                                className="text-xs text-mint-700 underline hover:text-mint-600 transition-colors flex items-center gap-1"
+                              >
+                                查看凭证图片
+                              </button>
+                            </div>
+                          )}
                           {showRemarkInput === node.id && isFinance && node.status === 'current' && (
                             <div className="mt-2 space-y-2">
                               <textarea
@@ -194,12 +230,42 @@ export default function Progress() {
                                 rows={2}
                                 className="w-full rounded-xl border border-champagne-200 bg-white px-3 py-2 text-sm text-champagne-800 placeholder:text-champagne-300 focus:outline-none focus:border-champagne-400 resize-none"
                               />
+                              <div>
+                                <p className="text-xs text-champagne-500 mb-1.5">上传凭证图片（可选）</p>
+                                {voucherPreview ? (
+                                  <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-champagne-200">
+                                    <img src={voucherPreview} alt="凭证预览" className="w-full h-full object-cover" />
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        clearVoucherPreview()
+                                      }}
+                                      className="absolute top-1 right-1 w-5 h-5 bg-coral-400 text-white rounded-full flex items-center justify-center text-xs"
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <label className="w-24 h-24 rounded-xl border-2 border-dashed border-champagne-200 flex flex-col items-center justify-center gap-1 text-champagne-400 hover:border-champagne-400 hover:text-champagne-600 transition-colors cursor-pointer">
+                                    <Camera size={18} />
+                                    <span className="text-xs">上传凭证</span>
+                                    <input
+                                      ref={fileInputRef}
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={handleVoucherSelect}
+                                    />
+                                  </label>
+                                )}
+                              </div>
                               <div className="flex gap-2">
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setShowRemarkInput(null)
                                     setFinanceRemark('')
+                                    setVoucherPreview('')
                                   }}
                                   className="flex-1 py-2 rounded-xl border border-champagne-200 text-champagne-600 text-xs font-medium active:bg-champagne-50 transition-colors"
                                 >
@@ -235,6 +301,23 @@ export default function Progress() {
           </div>
         )}
       </div>
+
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 animate-fade-in p-4"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div className="relative max-w-full max-h-full">
+            <img src={previewImage} alt="凭证" className="max-w-full max-h-[80vh] rounded-2xl" />
+            <button
+              onClick={() => setPreviewImage(null)}
+              className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

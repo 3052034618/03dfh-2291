@@ -14,11 +14,13 @@ export default function ScanModal({ isOpen, onClose }: ScanModalProps) {
   const getOrderById = useStore(s => s.getOrderById);
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState<{ type: string; id: string; name: string } | null>(null);
+  const [navigated, setNavigated] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setScanning(true);
       setResult(null);
+      setNavigated(false);
       const timer = setTimeout(() => {
         const scanResult = simulateScanQr();
         if (scanResult) {
@@ -29,23 +31,25 @@ export default function ScanModal({ isOpen, onClose }: ScanModalProps) {
           } else {
             name = '客户卡片';
           }
-          setResult({ type: scanResult.type, id: scanResult.id, name });
+          const finalResult = { type: scanResult.type, id: scanResult.id, name };
+          setResult(finalResult);
+          setScanning(false);
+
+          setTimeout(() => {
+            if (finalResult.type === 'customer') {
+              navigate(`/customer/${finalResult.id}`);
+            } else {
+              navigate(`/order/${finalResult.id}`);
+            }
+            onClose();
+          }, 600);
+        } else {
+          setScanning(false);
         }
-        setScanning(false);
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, simulateScanQr, getOrderById]);
-
-  const handleConfirm = () => {
-    if (!result) return;
-    if (result.type === 'customer') {
-      navigate(`/customer/${result.id}`);
-    } else {
-      navigate(`/order/${result.id}`);
-    }
-    onClose();
-  };
+  }, [isOpen, simulateScanQr, getOrderById, navigate, onClose]);
 
   if (!isOpen) return null;
 
@@ -73,15 +77,15 @@ export default function ScanModal({ isOpen, onClose }: ScanModalProps) {
             )}
 
             {result && (
-              <div className="flex flex-col items-center gap-3">
+              <div className="flex flex-col items-center gap-3 animate-fade-in">
                 <div className="w-16 h-16 rounded-full bg-mint-100 flex items-center justify-center">
                   <CheckCircle2 className="w-10 h-10 text-mint-500" />
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-gray-500">识别成功</p>
                   <p className="text-base font-semibold text-champagne-800 mt-1">{result.name}</p>
-                  <p className="text-xs text-champagne-400 mt-0.5">
-                    {result.type === 'customer' ? '客户卡片' : '订单'}
+                  <p className="text-xs text-mint-500 mt-0.5">
+                    正在跳转至{result.type === 'customer' ? '客户卡片' : '订单详情'}...
                   </p>
                 </div>
               </div>
@@ -92,21 +96,8 @@ export default function ScanModal({ isOpen, onClose }: ScanModalProps) {
             <p className="text-center text-sm text-champagne-500 mt-4">正在扫描二维码...</p>
           )}
 
-          {result && (
-            <div className="mt-4 flex gap-3">
-              <button
-                onClick={onClose}
-                className="flex-1 py-2.5 rounded-xl border border-champagne-200 text-champagne-600 text-sm font-medium active:bg-champagne-50 transition-colors"
-              >
-                取消
-              </button>
-              <button
-                onClick={handleConfirm}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-champagne-500 to-champagne-600 text-white text-sm font-medium shadow-gold active:scale-[0.98] transition-all"
-              >
-                {result.type === 'customer' ? '查看客户' : '查看订单'}
-              </button>
-            </div>
+          {!scanning && !result && (
+            <p className="text-center text-sm text-coral-500 mt-4">未识别到有效二维码</p>
           )}
         </div>
       </div>

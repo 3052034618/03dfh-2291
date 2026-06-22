@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { XCircle, CheckCircle, MessageSquare, Camera, AlertCircle } from 'lucide-react';
+import { XCircle, CheckCircle, MessageSquare, Camera, AlertCircle, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { formatCurrency, formatDate } from '@/utils/calculator';
 
@@ -18,6 +18,7 @@ export default function ApprovalDetail() {
 
   const [comment, setComment] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
 
   if (!approval || !refundRequest) {
     return (
@@ -142,8 +143,13 @@ export default function ApprovalDetail() {
             <h2 className="text-sm font-medium text-champagne-500 mb-3">现场照片</h2>
             <div className="grid grid-cols-3 gap-2">
               {refundRequest.photos.map((photo, i) => (
-                <div key={i} className="aspect-square rounded-xl bg-champagne-100 border border-champagne-200 flex items-center justify-center">
-                  <Camera className="w-6 h-6 text-champagne-300" />
+                <div key={i} className="aspect-square rounded-xl overflow-hidden border border-champagne-200">
+                  <img
+                    src={photo}
+                    alt={`现场照片${i + 1}`}
+                    className="w-full h-full object-cover cursor-pointer"
+                    onClick={() => setPreviewPhoto(photo)}
+                  />
                 </div>
               ))}
             </div>
@@ -216,6 +222,23 @@ export default function ApprovalDetail() {
             >
               <CheckCircle className="w-5 h-5" />
               通过
+            </button>
+          </div>
+        </div>
+      )}
+
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 animate-fade-in p-4"
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div className="relative max-w-full max-h-full">
+            <img src={previewPhoto} alt="照片预览" className="max-w-full max-h-[80vh] rounded-2xl" />
+            <button
+              onClick={() => setPreviewPhoto(null)}
+              className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center"
+            >
+              <X size={18} />
             </button>
           </div>
         </div>

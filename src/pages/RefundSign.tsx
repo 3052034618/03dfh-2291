@@ -1,19 +1,28 @@
 import { useStore } from '@/store/useStore'
 import { useNavigate, useParams } from 'react-router-dom'
-import { RotateCcw, Camera, Check, AlertCircle } from 'lucide-react'
+import { RotateCcw, Camera, Check, AlertCircle, X } from 'lucide-react'
 import SignatureCanvas from 'react-signature-canvas'
 import { formatCurrency } from '@/utils/calculator'
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 
 export default function RefundSign() {
   const { refundId } = useParams<{ refundId: string }>()
   const navigate = useNavigate()
   const { refundRequests, getCustomerById, updateRefundRequest, submitForApproval } = useStore()
   const sigCanvas = useRef<SignatureCanvas>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [isSigned, setIsSigned] = useState(false)
   const [photos, setPhotos] = useState<string[]>([])
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null)
 
   const refund = refundRequests.find(r => r.id === refundId)
+
+  useEffect(() => {
+    if (refund && refund.photos && refund.photos.length > 0) {
+      setPhotos(refund.photos)
+    }
+  }, [refund?.id])
+
   if (!refund) {
     return (
       <div className="flex items-center justify-center h-screen text-gray-400">
@@ -29,10 +38,19 @@ export default function RefundSign() {
     setIsSigned(false)
   }
 
-  const handleAddPhoto = () => {
-    if (photos.length < 4) {
-      setPhotos(prev => [...prev, `photo_${Date.now()}`])
-    }
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    const remaining = 4 - photos.length
+    const toRead = Array.from(files).slice(0, remaining)
+    toRead.forEach(file => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        setPhotos(prev => [...prev, reader.result as string].slice(0, 4))
+      }
+      reader.readAsDataURL(file)
+    })
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleRemovePhoto = (index: number) => {
@@ -144,32 +162,40 @@ export default function RefundSign() {
       </div>
 
       <div className="px-4 mt-6">
-        <h2 className="text-sm font-medium text-champagne-700 mb-3">拍照上传</h2>
+        <h2 className="text-sm font-medium text-champagne-700 mb-3">拍照上传<span className="text-xs text-gray-400 ml-2">（最多4张，点击可预览）</span></h2>
         <div className="grid grid-cols-4 gap-2">
-          {photos.map((_, index) => (
+          {photos.map((photo, index) => (
             <div
               key={index}
-              className="aspect-square rounded-xl bg-champagne-100 border border-champagne-200 relative group"
+              className="aspect-square rounded-xl bg-champagne-100 border border-champagne-200 relative overflow-hidden group"
             >
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Camera size={20} className="text-champagne-300" />
-              </div>
+              <img
+                src={photo}
+                alt={`现场照片${index + 1}`}
+                className="w-full h-full object-cover cursor-pointer"
+                onClick={() => setPreviewPhoto(photo)}
+              />
               <button
                 onClick={() => handleRemovePhoto(index)}
-                className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-coral-400 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-1 right-1 w-5 h-5 bg-coral-400 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
               >
-                ×
+                <X size={12} />
               </button>
             </div>
           ))}
           {photos.length < 4 && (
-            <button
-              onClick={handleAddPhoto}
-              className="aspect-square rounded-xl border-2 border-dashed border-champagne-200 flex flex-col items-center justify-center gap-1 text-champagne-400 hover:border-champagne-400 hover:text-champagne-600 transition-colors"
-            >
+            <label className="aspect-square rounded-xl border-2 border-dashed border-champagne-200 flex flex-col items-center justify-center gap-1 text-champagne-400 hover:border-champagne-400 hover:text-champagne-600 transition-colors cursor-pointer">
               <Camera size={20} />
-              <span className="text-xs">拍照</span>
-            </button>
+              <span className="text-xs">拍照/上传</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handlePhotoSelect}
+              />
+            </label>
           )}
         </div>
       </div>
@@ -187,6 +213,23 @@ export default function RefundSign() {
           确认提交
         </button>
       </div>
+
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 animate-fade-in p-4"
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div className="relative max-w-full max-h-full">
+            <img src={previewPhoto} alt="照片预览" className="max-w-full max-h-[80vh] rounded-2xl" />
+            <button
+              onClick={() => setPreviewPhoto(null)}
+              className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

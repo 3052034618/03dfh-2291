@@ -98,6 +98,7 @@ export interface ProgressNode {
   timestamp?: string;
   remark?: string;
   financeRemark?: string;
+  voucherImage?: string;
 }
 
 export interface User {

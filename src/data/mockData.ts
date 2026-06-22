@@ -124,20 +124,23 @@ export const mockProgressNodes: Record<string, ProgressNode[]> = {
   r1: [
     { id: 'p1', refundRequestId: 'r1', nodeName: '提交申请', status: 'completed', timestamp: '2026-06-22T10:30:00', remark: '咨询师张雪提交' },
     { id: 'p2', refundRequestId: 'r1', nodeName: '主管审批', status: 'current', remark: '等待主管李芳审批' },
-    { id: 'p3', refundRequestId: 'r1', nodeName: '财务处理', status: 'pending' },
-    { id: 'p4', refundRequestId: 'r1', nodeName: '退款到账', status: 'pending' },
+    { id: 'p3', refundRequestId: 'r1', nodeName: '财务处理中', status: 'pending' },
+    { id: 'p4', refundRequestId: 'r1', nodeName: '财务已处理', status: 'pending' },
+    { id: 'p5', refundRequestId: 'r1', nodeName: '退款已到账', status: 'pending' },
   ],
   r2: [
-    { id: 'p5', refundRequestId: 'r2', nodeName: '提交申请', status: 'completed', timestamp: '2026-06-21T14:00:00', remark: '咨询师张雪提交' },
-    { id: 'p6', refundRequestId: 'r2', nodeName: '主管审批', status: 'completed', timestamp: '2026-06-21T15:30:00', remark: '主管李芳通过' },
-    { id: 'p7', refundRequestId: 'r2', nodeName: '财务处理', status: 'current', remark: '财务处理中' },
-    { id: 'p8', refundRequestId: 'r2', nodeName: '退款到账', status: 'pending' },
+    { id: 'p6', refundRequestId: 'r2', nodeName: '提交申请', status: 'completed', timestamp: '2026-06-21T14:00:00', remark: '咨询师张雪提交' },
+    { id: 'p7', refundRequestId: 'r2', nodeName: '主管审批', status: 'completed', timestamp: '2026-06-21T15:30:00', remark: '主管李芳通过：同意退项，注意跟进后续服务' },
+    { id: 'p8', refundRequestId: 'r2', nodeName: '财务处理中', status: 'current', remark: '等待财务处理' },
+    { id: 'p9', refundRequestId: 'r2', nodeName: '财务已处理', status: 'pending' },
+    { id: 'p10', refundRequestId: 'r2', nodeName: '退款已到账', status: 'pending' },
   ],
   r3: [
-    { id: 'p9', refundRequestId: 'r3', nodeName: '提交申请', status: 'completed', timestamp: '2026-06-20T09:15:00', remark: '咨询师张雪提交' },
-    { id: 'p10', refundRequestId: 'r3', nodeName: '主管审批', status: 'completed', timestamp: '2026-06-20T10:00:00', remark: '主管李芳通过' },
-    { id: 'p11', refundRequestId: 'r3', nodeName: '财务处理', status: 'completed', timestamp: '2026-06-20T14:30:00', remark: '财务已确认' },
-    { id: 'p12', refundRequestId: 'r3', nodeName: '退款到账', status: 'completed', timestamp: '2026-06-20T16:00:00', remark: '已退回原支付账户' },
+    { id: 'p11', refundRequestId: 'r3', nodeName: '提交申请', status: 'completed', timestamp: '2026-06-20T09:15:00', remark: '咨询师张雪提交' },
+    { id: 'p12', refundRequestId: 'r3', nodeName: '主管审批', status: 'completed', timestamp: '2026-06-20T10:00:00', remark: '主管李芳通过：同意转项处理' },
+    { id: 'p13', refundRequestId: 'r3', nodeName: '财务处理中', status: 'completed', timestamp: '2026-06-20T11:00:00', remark: '财务王磊已接收', financeRemark: '已核实退款金额7800元，凭证编号PZ20260620001' },
+    { id: 'p14', refundRequestId: 'r3', nodeName: '财务已处理', status: 'completed', timestamp: '2026-06-20T14:30:00', remark: '财务王磊已确认退款', financeRemark: '已从公司退款账户划出，银行流水号202606201430001' },
+    { id: 'p15', refundRequestId: 'r3', nodeName: '退款已到账', status: 'completed', timestamp: '2026-06-20T16:00:00', remark: '款项已退回原支付账户', financeRemark: '客户已确认收到退款，流程结束' },
   ],
 };
 
