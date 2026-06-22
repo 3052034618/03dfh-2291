@@ -42,7 +42,7 @@ export default function ScanModal({ isOpen, onClose }: ScanModalProps) {
     if (result.type === 'customer') {
       navigate(`/customer/${result.id}`);
     } else {
-      navigate(`/refund/calculate/${result.id}`);
+      navigate(`/order/${result.id}`);
     }
     onClose();
   };

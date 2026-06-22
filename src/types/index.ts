@@ -97,6 +97,7 @@ export interface ProgressNode {
   status: 'completed' | 'current' | 'pending';
   timestamp?: string;
   remark?: string;
+  financeRemark?: string;
 }
 
 export interface User {

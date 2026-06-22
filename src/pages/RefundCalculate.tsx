@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Minus, Plus, ChevronDown, ChevronUp, ArrowRight, AlertCircle, Gift } from 'lucide-react';
-import { calculateRefund, formatCurrency } from '@/utils/calculator';
+import { calculateRefund, formatCurrency, getAutoIncludedGifts, GIFT_MARKET_PRICES } from '@/utils/calculator';
 import { useStore } from '@/store/useStore';
 import type { OrderItem } from '@/types';
 
@@ -49,7 +49,7 @@ export default function RefundCalculate() {
     const selected = items
       .filter(item => selectedItems[item.id] !== undefined)
       .map(item => ({ item, refundSessions: selectedItems[item.id] }));
-    return calculateRefund(selected, coupons);
+    return calculateRefund(selected, coupons, items);
   }, [selectedItems, items, coupons]);
 
   const hasSelected = Object.keys(selectedItems).length > 0;
@@ -210,6 +210,32 @@ export default function RefundCalculate() {
             );
           })}
         </div>
+
+        {getAutoIncludedGifts(Object.keys(selectedItems), items).length > 0 && (
+          <div className="mt-3 rounded-2xl border border-coral-200 bg-coral-50/50 p-3">
+            <div className="flex items-center gap-1.5 mb-2">
+              <Gift className="w-4 h-4 text-coral-400" />
+              <span className="text-sm font-medium text-coral-600">自动扣回赠品</span>
+            </div>
+            <p className="text-xs text-coral-400 mb-2">以下赠品未使用，系统将自动按市场价计入扣回</p>
+            <div className="space-y-1.5">
+              {getAutoIncludedGifts(Object.keys(selectedItems), items).map(gift => {
+                const marketPrice = GIFT_MARKET_PRICES[gift.itemName] || 300;
+                const remaining = gift.totalSessions - gift.usedSessions;
+                return (
+                  <div key={gift.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Gift className="w-3.5 h-3.5 text-coral-400" />
+                      <span className="text-sm text-gray-700">{gift.itemName}</span>
+                      <span className="text-xs text-gray-400">余{remaining}次</span>
+                    </div>
+                    <span className="text-sm font-medium text-coral-500">-{formatCurrency(marketPrice * remaining)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="px-4 pt-6">

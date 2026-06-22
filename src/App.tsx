@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
 import CustomerSearch from "@/pages/CustomerSearch";
 import CustomerDetail from "@/pages/CustomerDetail";
+import OrderDetail from "@/pages/OrderDetail";
 import RefundCalculate from "@/pages/RefundCalculate";
 import RefundScripts from "@/pages/RefundScripts";
 import RefundSign from "@/pages/RefundSign";
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/customer/search" element={<CustomerSearch />} />
           <Route path="/customer/:customerId" element={<CustomerDetail />} />
+          <Route path="/order/:orderId" element={<OrderDetail />} />
           <Route path="/refund/calculate/:orderId" element={<RefundCalculate />} />
           <Route path="/refund/scripts/:refundId" element={<RefundScripts />} />
           <Route path="/refund/sign/:refundId" element={<RefundSign />} />

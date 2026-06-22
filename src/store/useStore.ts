@@ -23,7 +23,7 @@ interface AppState {
   updateRefundRequest: (id: string, updates: Partial<RefundRequest>) => void;
   submitForApproval: (refundId: string) => void;
   approveRefund: (refundId: string, approved: boolean, comment: string) => void;
-  advanceProgress: (refundId: string) => void;
+  advanceProgress: (refundId: string, financeRemark: string) => void;
   getRefundProgress: (refundId: string) => ProgressNode[];
   searchCustomers: (query: string) => Customer[];
   simulateScanQr: () => { type: 'customer'; id: string } | { type: 'order'; id: string } | null;
@@ -130,40 +130,59 @@ export const useStore = create<AppState>((set, get) => ({
       progressNodes: {
         ...state.progressNodes,
         [refundId]: (state.progressNodes[refundId] || []).map((n, i) => {
-          if (i === 1) return { ...n, status: 'completed' as const, timestamp: new Date().toISOString(), remark: approved ? '主管已通过' : '主管已驳回' };
-          if (i === 2 && approved) return { ...n, status: 'current' as const, remark: '等待财务处理' };
+          if (i === 1) {
+            return {
+              ...n,
+              status: 'completed' as const,
+              timestamp: new Date().toISOString(),
+              remark: approved ? `主管已通过${comment ? '：' + comment : ''}` : `主管已驳回${comment ? '：' + comment : ''}`,
+            };
+          }
+          if (i === 2 && approved) {
+            return { ...n, status: 'current' as const, remark: '等待财务处理' };
+          }
+          if (!approved && i > 1) {
+            return { ...n, status: 'pending' as const, remark: '' };
+          }
           return n;
         }),
       },
     }));
   },
 
-  advanceProgress: (refundId: string) => {
+  advanceProgress: (refundId: string, financeRemark: string) => {
     set(state => {
       const currentUser = state.currentUser;
       if (!currentUser || currentUser.role !== 'finance') return {};
 
       const nodes = state.progressNodes[refundId] || [];
       const currentIndex = nodes.findIndex(n => n.status === 'current');
-      if (currentIndex < 0 || currentIndex >= nodes.length - 1) return {};
+      if (currentIndex < 0) return {};
 
       const now = new Date().toISOString();
+      const isLast = currentIndex === nodes.length - 1;
+
       const updatedNodes = nodes.map((n, i) => {
         if (i === currentIndex) {
           let remark = '';
           if (i === 2) remark = `财务${currentUser.name}已处理`;
           if (i === 3) remark = '退款已退回原支付账户';
-          return { ...n, status: 'completed' as const, timestamp: now, remark };
+          return {
+            ...n,
+            status: 'completed' as const,
+            timestamp: now,
+            remark,
+            financeRemark: financeRemark || n.financeRemark,
+          };
         }
         if (i === currentIndex + 1) {
           let remark = '';
-          if (i === 3) remark = '正在处理退款到账';
+          if (i === 3) remark = '等待退款到账';
           return { ...n, status: 'current' as const, remark };
         }
         return n;
       });
 
-      const isLast = currentIndex === nodes.length - 2;
       return {
         progressNodes: {
           ...state.progressNodes,

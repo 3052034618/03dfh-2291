@@ -1,5 +1,5 @@
 import { useStore } from '@/store/useStore'
-import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2, ArrowRight, AlertCircle } from 'lucide-react'
+import { ChevronDown, ChevronUp, Clock, Circle, CheckCircle2, ArrowRight, AlertCircle, MessageSquare } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/utils/calculator'
 import { useState } from 'react'
 
@@ -16,16 +16,20 @@ export default function Progress() {
   const { refundRequests, getCustomerById, getRefundProgress, currentUser, advanceProgress } = useStore()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [processingId, setProcessingId] = useState<string | null>(null)
+  const [financeRemark, setFinanceRemark] = useState('')
+  const [showRemarkInput, setShowRemarkInput] = useState<string | null>(null)
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => (prev === id ? null : id))
+    setShowRemarkInput(null)
+    setFinanceRemark('')
   }
 
-  const handleAdvance = async (refundId: string) => {
-    setProcessingId(refundId)
-    await new Promise(resolve => setTimeout(resolve, 500))
-    advanceProgress(refundId)
+  const handleAdvance = (refundId: string) => {
+    advanceProgress(refundId, financeRemark)
     setProcessingId(null)
+    setShowRemarkInput(null)
+    setFinanceRemark('')
   }
 
   const isFinance = currentUser?.role === 'finance'
@@ -74,7 +78,7 @@ export default function Progress() {
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-champagne-600 flex-shrink-0" />
               <p className="text-sm text-champagne-700">
-                财务账号可点击节点旁的<span className="font-semibold">推进按钮</span>更新处理状态
+                财务账号可点击<span className="font-semibold">推进</span>按钮更新处理状态，可填写备注
               </p>
             </div>
           </div>
@@ -151,12 +155,11 @@ export default function Progress() {
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation()
-                                    handleAdvance(refund.id)
+                                    setShowRemarkInput(showRemarkInput === node.id ? null : node.id)
                                   }}
-                                  disabled={processingId === refund.id}
-                                  className="flex items-center gap-1 px-2 py-1 bg-champagne-500 text-white text-xs rounded-full active:bg-champagne-600 transition-colors disabled:opacity-50"
+                                  className="flex items-center gap-1 px-2 py-1 bg-champagne-500 text-white text-xs rounded-full active:bg-champagne-600 transition-colors"
                                 >
-                                  {processingId === refund.id ? '处理中...' : '推进'}
+                                  推进
                                   <ArrowRight size={12} />
                                 </button>
                               )}
@@ -175,6 +178,46 @@ export default function Progress() {
                             >
                               {node.remark}
                             </p>
+                          )}
+                          {node.financeRemark && (
+                            <div className="mt-1.5 flex items-start gap-1.5 bg-champagne-50 rounded-lg px-2.5 py-1.5">
+                              <MessageSquare className="w-3 h-3 text-champagne-500 mt-0.5 shrink-0" />
+                              <p className="text-xs text-champagne-700 leading-relaxed">{node.financeRemark}</p>
+                            </div>
+                          )}
+                          {showRemarkInput === node.id && isFinance && node.status === 'current' && (
+                            <div className="mt-2 space-y-2">
+                              <textarea
+                                value={financeRemark}
+                                onChange={e => setFinanceRemark(e.target.value)}
+                                placeholder="填写处理备注（如：已核实退款金额、凭证编号等）"
+                                rows={2}
+                                className="w-full rounded-xl border border-champagne-200 bg-white px-3 py-2 text-sm text-champagne-800 placeholder:text-champagne-300 focus:outline-none focus:border-champagne-400 resize-none"
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setShowRemarkInput(null)
+                                    setFinanceRemark('')
+                                  }}
+                                  className="flex-1 py-2 rounded-xl border border-champagne-200 text-champagne-600 text-xs font-medium active:bg-champagne-50 transition-colors"
+                                >
+                                  取消
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setProcessingId(refund.id)
+                                    handleAdvance(refund.id)
+                                  }}
+                                  disabled={processingId === refund.id}
+                                  className="flex-1 py-2 rounded-xl bg-champagne-500 text-white text-xs font-medium active:bg-champagne-600 transition-colors disabled:opacity-50"
+                                >
+                                  {processingId === refund.id ? '处理中...' : '确认推进'}
+                                </button>
+                              </div>
+                            </div>
                           )}
                         </div>
                       </div>

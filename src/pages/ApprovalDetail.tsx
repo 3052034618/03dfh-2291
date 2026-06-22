@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { XCircle, CheckCircle, MessageSquare } from 'lucide-react';
+import { XCircle, CheckCircle, MessageSquare, Camera, AlertCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { formatCurrency, formatDate } from '@/utils/calculator';
 
@@ -109,27 +109,6 @@ export default function ApprovalDetail() {
               </span>
             </div>
           </div>
-
-          {refundRequest.deductionDetails && refundRequest.deductionDetails.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-champagne-100">
-              <h3 className="text-sm font-medium text-champagne-600 mb-3">扣回明细依据</h3>
-              <div className="space-y-2">
-                {refundRequest.deductionDetails.map((d, i) => (
-                  <div key={i} className="bg-coral-50 rounded-xl px-3 py-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${d.type === 'gift' ? 'bg-coral-400' : 'bg-champagne-400'}`} />
-                        <span className="text-sm font-medium text-champagne-800">{d.itemName}</span>
-                        <span className="text-xs text-champagne-400">×{d.refundSessions}次</span>
-                      </div>
-                      <span className="text-sm font-medium text-coral-500">-{formatCurrency(d.deductionAmount)}</span>
-                    </div>
-                    <p className="text-xs text-champagne-500 mt-1 leading-relaxed">{d.basis}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="rounded-2xl bg-white p-4 shadow-card border border-champagne-100">
@@ -149,12 +128,49 @@ export default function ApprovalDetail() {
 
         {refundRequest.signatureDataUrl && (
           <div className="rounded-2xl bg-white p-4 shadow-card border border-champagne-100">
-            <h2 className="text-sm font-medium text-champagne-500 mb-3">客户签名</h2>
+            <h2 className="text-sm font-medium text-champagne-500 mb-3">客户签名确认</h2>
             <img
               src={refundRequest.signatureDataUrl}
               alt="客户签名"
-              className="w-full max-h-32 object-contain rounded-xl bg-champagne-50"
+              className="w-full max-h-32 object-contain rounded-xl bg-champagne-50 border border-champagne-100"
             />
+          </div>
+        )}
+
+        {refundRequest.photos && refundRequest.photos.length > 0 && (
+          <div className="rounded-2xl bg-white p-4 shadow-card border border-champagne-100">
+            <h2 className="text-sm font-medium text-champagne-500 mb-3">现场照片</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {refundRequest.photos.map((photo, i) => (
+                <div key={i} className="aspect-square rounded-xl bg-champagne-100 border border-champagne-200 flex items-center justify-center">
+                  <Camera className="w-6 h-6 text-champagne-300" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {refundRequest.deductionDetails && refundRequest.deductionDetails.length > 0 && (
+          <div className="rounded-2xl bg-white p-4 shadow-card border border-champagne-100">
+            <h2 className="text-sm font-medium text-champagne-500 mb-3 flex items-center gap-1.5">
+              <AlertCircle className="w-4 h-4" />
+              扣回依据
+            </h2>
+            <div className="space-y-2">
+              {refundRequest.deductionDetails.map((d, i) => (
+                <div key={i} className="bg-coral-50 rounded-xl px-3 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full ${d.type === 'gift' ? 'bg-coral-400' : 'bg-champagne-400'}`} />
+                      <span className="text-sm font-medium text-champagne-800">{d.itemName}</span>
+                      <span className="text-xs text-champagne-400">×{d.refundSessions}次</span>
+                    </div>
+                    <span className="text-sm font-medium text-coral-500">-{formatCurrency(d.deductionAmount)}</span>
+                  </div>
+                  <p className="text-xs text-champagne-500 mt-1 leading-relaxed">{d.basis}</p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

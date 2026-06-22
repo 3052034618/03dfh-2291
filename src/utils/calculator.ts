@@ -9,7 +9,8 @@ export const GIFT_MARKET_PRICES: Record<string, number> = {
 
 export function calculateRefund(
   selectedItems: { item: OrderItem; refundSessions: number }[],
-  coupons: Coupon[]
+  coupons: Coupon[],
+  allItems: OrderItem[]
 ): {
   refundItems: RefundItem[];
   totalRefund: number;
@@ -25,6 +26,7 @@ export function calculateRefund(
   const deductionDetails: DeductionDetail[] = [];
   let totalRefund = 0;
   let giftDeduction = 0;
+  const selectedItemIds = new Set(selectedItems.map(si => si.item.id));
 
   for (const { item, refundSessions } of selectedItems) {
     if (item.isGift) {
@@ -49,6 +51,25 @@ export function calculateRefund(
       itemName: item.itemName,
     });
     totalRefund += refundAmount;
+  }
+
+  const autoGifts = allItems.filter(
+    item => item.isGift && !selectedItemIds.has(item.id) && item.totalSessions - item.usedSessions > 0
+  );
+
+  for (const gift of autoGifts) {
+    const remainingSessions = gift.totalSessions - gift.usedSessions;
+    const marketPrice = GIFT_MARKET_PRICES[gift.itemName] || Math.round(gift.unitPrice * 0.8) || 300;
+    const deductionAmount = marketPrice * remainingSessions;
+    giftDeduction += deductionAmount;
+    deductionDetails.push({
+      itemName: gift.itemName,
+      refundSessions: remainingSessions,
+      unitPrice: marketPrice,
+      deductionAmount,
+      type: 'gift',
+      basis: `赠品${gift.itemName}市场价${marketPrice}元/次，剩余未使用${remainingSessions}次自动按市场价扣回`,
+    });
   }
 
   const nonGiftItemsTotal = refundItems.reduce((sum, r) => sum + r.refundAmount, 0);
@@ -118,4 +139,12 @@ export function formatCurrency(amount: number): string {
 export function formatDate(dateStr: string): string {
   const d = new Date(dateStr);
   return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function getAutoIncludedGifts(selectedItemIds: string[], allItems: OrderItem[]): OrderItem[] {
+  return allItems.filter(item =>
+    item.isGift &&
+    !selectedItemIds.includes(item.id) &&
+    item.totalSessions - item.usedSessions > 0
+  );
 }
